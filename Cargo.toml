@@ -1,0 +1,31 @@
+[package]
+name = "rattil"
+version = "1.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+description = "رتّل: a living mushaf for the computer and the phone"
+
+[dependencies]
+getrandom = "0.3"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = [
+  "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Security", "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Registry",
+  "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging",
+]
+
+[target."cfg(windows)".dependencies.windows-core]
+version = "0.62"
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
