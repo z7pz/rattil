@@ -18,8 +18,16 @@ use crate::sounds::Sounds;
 use crate::store::Store;
 use crate::{window, words};
 
-pub const PORT: u16 = 47820;
-const PHONE: u16 = 47821;
+/// A copy on trial (`RATTIL_TRIAL=1`) lives beside the installed one, on its own ports.
+pub fn is_trial() -> bool {
+    std::env::var_os("RATTIL_TRIAL").is_some()
+}
+fn port() -> u16 {
+    if is_trial() { 47830 } else { 47820 }
+}
+fn phone_port() -> u16 {
+    port() + 1
+}
 const HEAR: u16 = 47816;
 const LONG: Duration = Duration::from_secs(25);
 
@@ -39,12 +47,12 @@ const PAGES: &[(&str, &str, &[u8])] = &[
 ];
 
 pub fn address() -> String {
-    format!("http://127.0.0.1:{PORT}")
+    format!("http://127.0.0.1:{}", port())
 }
 
 pub fn open() -> Option<TcpListener> {
     // A copy being replaced needs a moment to let go of the port.
-    (0..10).find_map(|_| TcpListener::bind((Ipv4Addr::LOCALHOST, PORT)).inspect_err(|_| thread::sleep(Duration::from_millis(200))).ok())
+    (0..10).find_map(|_| TcpListener::bind((Ipv4Addr::LOCALHOST, port())).inspect_err(|_| thread::sleep(Duration::from_millis(200))).ok())
 }
 
 #[derive(Default)]
@@ -124,7 +132,7 @@ impl Desk {
             return;
         }
         self.phone_error.lock().unwrap().clear();
-        match (0..5).find_map(|_| TcpListener::bind((Ipv4Addr::UNSPECIFIED, PHONE)).inspect_err(|_| thread::sleep(Duration::from_millis(200))).ok()) {
+        match (0..5).find_map(|_| TcpListener::bind((Ipv4Addr::UNSPECIFIED, phone_port())).inspect_err(|_| thread::sleep(Duration::from_millis(200))).ok()) {
             Some(listener) => {
                 let desk = self.clone();
                 thread::spawn(move || desk.serve(listener, true));
@@ -138,14 +146,14 @@ impl Desk {
 
     fn close_phone(&self) {
         if self.phone.swap(false, Ordering::SeqCst) {
-            let _ = TcpStream::connect((Ipv4Addr::LOCALHOST, PHONE)); // wakes the door so it sees it was closed
+            let _ = TcpStream::connect((Ipv4Addr::LOCALHOST, phone_port())); // wakes the door so it sees it was closed
         }
     }
 
     fn phone_state(&self) -> Value {
         // Nothing is sent: this only asks which address leads outside.
         let ip = UdpSocket::bind("0.0.0.0:0").and_then(|socket| socket.connect("192.0.2.1:9").and_then(|()| socket.local_addr())).map(|address| address.ip().to_string());
-        let link = ip.ok().map(|ip| format!("http://{ip}:{PHONE}/?k={}", self.key()));
+        let link = ip.ok().map(|ip| format!("http://{ip}:{}/?k={}", phone_port(), self.key()));
         let is_on = self.phone.load(Ordering::Relaxed);
         let code = link.as_ref().filter(|_| is_on).and_then(|link| qrcode::QrCode::new(link).ok()).map(|code| code.render::<qrcode::render::svg::Color>().min_dimensions(240, 240).build());
         json!({ "on": is_on, "link": link.filter(|_| is_on), "code": code, "error": *self.phone_error.lock().unwrap() })
@@ -245,7 +253,7 @@ impl Desk {
             if request.cookie("rattil") != key {
                 return request.reply("403 Forbidden", "text/html; charset=utf-8", "", "<meta name=viewport content='width=device-width'><p dir=rtl>افتح الرابط من الكود الي بالحاسبة.".as_bytes());
             }
-        } else if request.header("host") != format!("127.0.0.1:{PORT}") || ![String::new(), address()].contains(&request.header("origin").to_owned()) {
+        } else if request.header("host") != format!("127.0.0.1:{}", port()) || ![String::new(), address()].contains(&request.header("origin").to_owned()) {
             return request.reply("403 Forbidden", "text/plain", "", b"");
         }
 

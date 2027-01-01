@@ -29,7 +29,7 @@ const body = JSON.stringify(out); fs.writeFileSync(`${DATA}/tajweed.gz`, gzipSyn
 // Examples for the lessons: short, different words, the well-known surahs first.
 // `found[rule]` is by rule. `found["rule@letter"]` is the same rule on one letter,
 // and `letter@`, `moon@`, `sign@` are words that show one letter or one sign.
-const { RULES, LETTER_SETS } = await import(pathToFileURL(new URL("../site/lessons.js", import.meta.url).pathname));
+const { RULES, LETTER_SETS } = await import(new URL("../site/lessons.js", import.meta.url).href);
 const ruleOf = {}; for (const [key, rule] of Object.entries(RULES)) for (const ruling of rule.rulings) (ruleOf[ruling] ??= []).push(key);
 const found = Object.fromEntries(Object.keys(RULES).map((key) => [key, []])), surahOf = (i) => Q.surahs.findLast((one) => one.first <= i).n;
 const order = Q.text.map((_, i) => i).sort((a, b) => { const rank = (i) => { const n = surahOf(i); return n === 1 || n >= 85 ? 0 : n >= 67 ? 1 : n === 18 || n === 36 || n === 55 || n === 2 ? 2 : 3; }; return rank(a) - rank(b) || a - b; });

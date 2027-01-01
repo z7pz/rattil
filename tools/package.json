@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "dependencies": {
+    "@quran.ws/tajweed": "0.6.0",
+    "@quran.ws/tajweed-rules": "0.6.0",
+    "@quran.ws/tajweed-schemes": "0.6.0"
+  }
+}

@@ -24,13 +24,14 @@ use std::sync::Arc;
 fn folder() -> PathBuf {
     std::env::var_os("RATTIL_DATA")
         .map(PathBuf::from)
+        .or_else(|| server::is_trial().then(|| std::env::temp_dir().join("rattil-trial")))
         .or_else(|| std::env::var_os("LOCALAPPDATA").map(|data| PathBuf::from(data).join("Rattil")))
         .unwrap_or_else(|| PathBuf::from("rattil-data"))
 }
 
 fn main() {
     #[cfg(windows)]
-    if !install::is_installed_copy() {
+    if !server::is_trial() && !install::is_installed_copy() {
         return install::run();
     }
     let is_quiet = std::env::args().any(|argument| argument == "--quiet");
@@ -40,7 +41,7 @@ fn main() {
         return;
     };
     #[cfg(windows)]
-    {
+    if !server::is_trial() {
         install::exit_when_asked();
         install::update_when_replaced();
     }

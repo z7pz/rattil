@@ -8,3 +8,6 @@ A Quran program for Windows: one Rust exe that serves a local site on 127.0.0.1:
 - `src/server.rs`: routes. `sounds.rs`: fetching ayahs from everyayah.com. `words.rs`: voice orders that Hadir sends to `/api/say`. `store.rs`: what is remembered (`%LOCALAPPDATA%\Rattil\state.json`).
 - Build: `cargo build --release`. Check: `cargo test`. A debug run without installing: set `RATTIL_DATA` to an empty folder (on Linux; on Windows the exe installs itself when opened from elsewhere).
 - Update: the running copy replaces itself when `Downloads\nuclear-local-music\Rattil.exe` changes.
+- Try a change on Windows without touching the installed copy: `$env:RATTIL_TRIAL=1; cargo run -- --quiet`, then open http://127.0.0.1:47830. Its data is in `%TEMP%\rattil-trial`. Stop it with Ctrl+C or by its own process id, never by name: the installed copy has the same name.
+- `tools/tajweed.mjs` needs the packages of `tools/package.json`: `npm install` in a folder outside the repository that holds a copy of that file, then run from there: `node <repo>/tools/tajweed.mjs <repo>/data`. `data/tajweed.gz` must not change (compare its hash before and after).
+- The work that is waiting: `TASKS.md`.
