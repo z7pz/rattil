@@ -1,1 +1,8 @@
 /target
+node_modules/
+.turbo/
+dist/
+**/target/
+**/src-tauri/gen/
+release-candidate/
+coverage/

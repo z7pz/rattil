@@ -1,0 +1,6 @@
+{
+  "name": "@rattil/quran-data",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts"
+}
