@@ -221,14 +221,19 @@ i[class^=t] { font-style: normal; }
 .lesson { max-width: 820px; padding-block: 26px; display: grid; gap: 20px; }
 .lead { font: 600 32px/1.4 Kufi; font-feature-settings: "liga" 0, "calt" 0; } .text-big { font-size: 21px; line-height: 1.95; max-width: 60ch; }
 .keep { background: #f2b84b; color: #231603; border-radius: 16px; padding: 14px 20px; font-size: 20px; font-weight: 600; } .keep b { display: block; font-size: 15px; }
-.letters { display: flex; flex-wrap: wrap; gap: 8px; } .letters span { font: 400 32px/1 Hafs; min-width: 54px; height: 62px; display: grid; place-items: center; background: var(--raise); border-radius: 12px; padding-bottom: 8px; }
+.letters { display: flex; flex-wrap: wrap; gap: 8px; } .letters span, .letters button { font: 400 32px/1 Hafs; min-width: 54px; height: 62px; display: grid; place-items: center; background: var(--raise); border-radius: 12px; padding-bottom: 8px; }
 .points { font-size: 20px; line-height: 2; padding-inline-start: 1.2em; }
 .examples { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; } .examples.one { grid-template-columns: minmax(0, 420px); }
 .example { background: var(--raise); border-radius: 16px; padding: 10px 14px; display: grid; gap: 2px; justify-items: center; border: 2px solid transparent; } .example:hover { border-color: #ffffff4d; } .example.on { border-color: var(--gold); }
 .example span { font: 400 32px/2 Hafs; } .example.on span, .one .example span { font-size: 38px; } .example em { font-style: normal; color: #ffc64f; } .example small { color: var(--soft); }
 .options { display: grid; gap: 10px; max-width: 560px; } .options button { min-height: 54px; border-radius: 14px; border: 2px solid var(--line); text-align: start; padding: 8px 20px; font-size: 19px; } .options button:not(:disabled):hover { border-color: var(--ink); }
 .options button:disabled { opacity: .55; } .options .right { opacity: 1 !important; background: #2c6a3c; border-color: #7fc28a; } .options .wrong { opacity: 1 !important; background: #8a2f20; border-color: #ef6a4c; }
-.signs { display: grid; grid-template-columns: 70px 1fr; align-items: center; font-size: 20px; gap: 4px 12px; } .signs dt { font: 400 84px/1.1 Hafs; color: var(--gold); text-align: center; height: 62px; } .signs dd { margin: 0; }
+.signs { display: grid; grid-template-columns: 70px 1fr; align-items: start; font-size: 20px; gap: 4px 12px; } .signs dt { font: 400 84px/1.1 Hafs; color: var(--gold); text-align: center; height: 62px; } .signs dd { margin: 0; }
 .turn { display: flex; justify-content: space-between; max-width: 820px; padding-top: 8px; } .score { font-size: 76px; line-height: 1.1; font-weight: 600; color: var(--gold); }
 @media (max-width: 860px) { .two { grid-template-columns: 1fr; } .books { flex-wrap: nowrap; overflow-x: auto; margin-inline: -18px; padding-inline: 18px; scrollbar-width: none; } .lessons button { grid-template-columns: 30px 1fr auto; } .lessons small { grid-column: 2; } .lessons em { grid-area: 1 / 3; } .lead { font-size: 26px; } }
 @media (max-width: 760px) { nav button { width: 56px; } }
+
+.letters button { border: 2px solid transparent; } .letters button:hover { border-color: #ffffff4d; } .letters button[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
+.example { position: relative; } .example .badge { position: absolute; inset: 8px 12px auto auto; font: 400 24px/1.3 Hafs; color: var(--gold); } .example .hear { position: absolute; inset: 12px auto auto 12px; color: var(--soft); line-height: 0; } .example .hear svg { width: 18px; height: 18px; } .example.on .hear { color: var(--gold); }
+.examples.pairs { grid-template-columns: 1fr 1fr; max-width: 560px; } .more { justify-self: start; } .signs dd { padding-block: 14px 18px; display: grid; gap: 10px; }
+@media (max-width: 600px) { .examples { grid-template-columns: 1fr 1fr; } .examples.one { grid-template-columns: 1fr; } .example { padding-inline: 8px; align-content: center; } .examples:not(.one) .example span, .examples:not(.one) .example.on span { font-size: 25px; padding-top: 14px; } .signs { grid-template-columns: 48px minmax(0, 1fr); } .signs dt { font-size: 64px; } }

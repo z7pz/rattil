@@ -1,5 +1,5 @@
 // رتّل. The text comes from the King Fahd Complex as it is; this only places it.
-import { LESSONS, RULES as RULINGS } from "/lessons.js";
+import { LESSONS, LISTS, RULES as RULINGS } from "/lessons.js";
 const $ = (at, from = document) => from.querySelector(at);
 const main = $("#main"), stage = $("#stage"), bar = $("#bar"), sheet = $("#sheet"), wordPage = $("#word");
 const esc = (text) => String(text).replace(/[&<>"]/g, (one) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[one]);
@@ -577,7 +577,7 @@ async function drawWord() {
 }
 
 // ---------------------------------------------------------------- learning tajweed
-const T = { lesson: null, at: 0, steps: [], picked: null, right: 0 }; let EXAMPLES = null;
+const T = { lesson: null, at: 0, steps: [], picked: null, right: 0, letter: null, more: {} }; let EXAMPLES = null;
 const shuffled = (list) => { const all = [...list]; for (let at = all.length - 1; at > 0; at--) { const to = Math.floor(Math.random() * (at + 1)); [all[at], all[to]] = [all[to], all[at]]; } return all; };
 /** The words of an example, with the letter it is about in gold. */
 function exampleText([i, first, last, from, to]) {
@@ -587,7 +587,17 @@ function exampleText([i, first, last, from, to]) {
   const join = IS_SAFARI ? "\u200d" : "", cut = text.slice(start, end), lead = text.slice(0, start), rest = text.slice(end);
   return `${lead}<em>${join && /[\u0620-\u064a]/.test(lead.at(-1) ?? "") ? "" : ""}${cut}</em>${rest}`;
 }
-const exampleButton = (key, at) => `<button class="example" data-example="${key}/${at}"><span>${exampleText(EXAMPLES[key][at])}</span><small>${title(surahAt(EXAMPLES[key][at][0]))} ${ar(ayahIn(EXAMPLES[key][at][0]))}</small></button>`;
+const exampleButton = (key, at, badge) => `<button class="example" data-example="${key}/${at}">${badge ? `<b class="badge">${badge}</b>` : ""}<i class="hear">${icon("sound")}</i><span>${exampleText(EXAMPLES[key][at])}</span><small>${title(surahAt(EXAMPLES[key][at][0]))} ${ar(ayahIn(EXAMPLES[key][at][0]))}</small></button>`;
+/** One example for each letter; choosing a letter shows all of its own. */
+function examplesByLetter([set, letters], two) {
+  const all = letters.split(" ").filter((one) => EXAMPLES[`${set}@${one}`]), cards = T.letter ? EXAMPLES[`${set}@${T.letter}`].map((_, at) => exampleButton(`${set}@${T.letter}`, at, T.letter)) : all.map((one) => exampleButton(`${set}@${one}`, 0, one));
+  return `<p class="letters">${all.map((one) => `<button data-letter="${one}" aria-pressed="${T.letter === one}">${one}</button>`).join("")}</p>
+    <h3>${T.letter ? `أمثلة حرف ${T.letter}` : all.length > 1 ? "مثال لكل حرف. دوس على الحرف فوق حتى تشوف أكثر" : "اسمع الأمثلة"}</h3><div class="examples ${two && !T.letter ? "pairs" : ""}">${cards.join("")}</div>`;
+}
+function examplesOf(key, step) {
+  const all = EXAMPLES[key], shown = Math.min(all.length, T.more[key] ?? step.few ?? 6);
+  return `<h3>${step.show.length > 1 ? (RULINGS[key]?.name ?? LISTS[key]) : "اسمع الأمثلة"}</h3><div class="examples">${all.slice(0, shown).map((_, at) => exampleButton(key, at)).join("")}</div>${shown < all.length ? `<button class="pill more" data-more="${key}/${shown + 6}">أمثلة أكثر</button>` : ""}`;
+}
 function playExample(name, button) {
   const [key, at] = name.split("/"), [i, first, last] = EXAMPLES[key][at];
   document.querySelectorAll(".example.on").forEach((one) => one.classList.remove("on")); button.classList.add("on");
@@ -602,17 +612,17 @@ function makeQuestion(key, others) {
 const written = (one) => ({ kind: "ask", q: one.q, options: shuffled([one.right, ...one.wrong]), right: one.right, why: one.why });
 async function openLesson(id) {
   EXAMPLES ??= await fetch("/data/examples").then((answer) => answer.json());
-  const lesson = LESSONS.find((one) => one.id === id), keys = lesson.pages.flatMap((page) => page.show ?? []);
+  const lesson = LESSONS.find((one) => one.id === id), keys = [...new Set(lesson.pages.filter((page) => !page.few).flatMap((page) => [...(page.show ?? []), ...(page.by ? [page.by[0]] : [])]).map((key) => key.startsWith("lazim") ? "lazim" : key))].filter((key) => RULINGS[key]); // pages with `few` only give a taste, so they are not asked about
   const made = shuffled([...keys, ...keys]).slice(0, Math.min(5, keys.length * 2)).map((key) => makeQuestion(key, keys));
-  Object.assign(T, { lesson, at: 0, picked: null, right: 0, steps: [...lesson.pages.map((page) => ({ kind: "page", ...page })), ...shuffled([...lesson.quiz.map(written), ...made])] });
+  Object.assign(T, { lesson, at: 0, picked: null, right: 0, letter: null, more: {}, steps: [...lesson.pages.map((page) => ({ kind: "page", ...page })), ...shuffled([...lesson.quiz.map(written), ...made])] });
   go("tajweed");
 }
 async function openExam() {
   EXAMPLES ??= await fetch("/data/examples").then((answer) => answer.json());
   const keys = shuffled(Object.keys(RULINGS)).slice(0, 14), steps = shuffled([...keys.map((key) => makeQuestion(key, Object.keys(RULINGS))), ...shuffled(LESSONS.flatMap((one) => one.quiz)).slice(0, 6).map(written)]);
-  Object.assign(T, { lesson: { id: "exam", name: "الامتحان الشامل" }, at: 0, picked: null, right: 0, steps }); go("tajweed");
+  Object.assign(T, { lesson: { id: "exam", name: "الامتحان الشامل" }, at: 0, picked: null, right: 0, letter: null, more: {}, steps }); go("tajweed");
 }
-function turnPage(by) { T.at += by; T.picked = null; mouth.pause(); if (T.at >= T.steps.length) finishLesson(); draw(); main.scrollTop = 0; }
+function turnPage(by) { T.at += by; T.picked = null; T.letter = null; T.more = {}; mouth.pause(); if (T.at >= T.steps.length) finishLesson(); draw(); main.scrollTop = 0; }
 function finishLesson() {
   const all = T.steps.filter((one) => one.kind === "ask").length, score = all ? Math.round(T.right / all * 100) : 100, old = S.lessons[T.lesson.id]?.score ?? 0;
   S.lessons[T.lesson.id] = { score: Math.max(score, old), day: day() }; save("lessons"); T.steps.push({ kind: "end", score, all });
@@ -632,10 +642,11 @@ function drawLessons() {
   if (step.kind === "page") html = `<h3 class="lead">${step.title}</h3><p class="text-big">${step.text}</p>
       ${step.letters ? `<p class="letters">${step.letters.split(" ").map((one) => `<span>${one}</span>`).join("")}</p>` : ""}
       ${step.list ? `<ul class="points">${step.list.map((one) => `<li>${one}</li>`).join("")}</ul>` : ""}
-      ${step.signs ? `<dl class="signs">${step.signs.map(([sign, name]) => `<dt>\u00a0${sign}</dt><dd>${name}</dd>`).join("")}</dl>` : ""}
+      ${step.signs ? `<dl class="signs">${step.signs.map(([sign, name]) => `<dt>\u00a0${sign}</dt><dd>${name}<div class="examples">${EXAMPLES[`sign@${sign}`].slice(0, 3).map((_, at) => exampleButton(`sign@${sign}`, at)).join("")}</div></dd>`).join("")}</dl>` : ""}
       ${step.colours ? `<ul class="rules">${RULES.map((rule, at) => `<li><i class="t${at}"></i>${rule}</li>`).join("")}</ul>` : ""}
       ${step.keep ? `<p class="keep"><b>احفظها</b>${step.keep}</p>` : ""}
-      ${(step.show ?? []).map((key) => `${step.show.length > 1 ? `<h3>${RULINGS[key].name}</h3>` : "<h3>اسمع الأمثلة</h3>"}<div class="examples">${EXAMPLES[key].slice(0, 6).map((_, at) => exampleButton(key, at)).join("")}</div>`).join("")}
+      ${step.by ? examplesByLetter(step.by, step.two) : ""}
+      ${(step.show ?? []).map((key) => examplesOf(key, step)).join("")}
       ${step.places ? `<h3>دوس على الموضع حتى تسمعه</h3>${step.places.map(([surah, ayah]) => { const i = Q.surahs[surah - 1].first + ayah - 1; return `<button class="find-aya" data-say="${i}"><span>${verse(i)}</span><small>${title(surahAt(i))} ${ar(ayah)}</small></button>`; }).join("")}` : ""}`;
   else if (step.kind === "ask") html = `<h3 class="lead">${step.q}</h3>${step.key ? `<div class="examples one">${exampleButton(step.key, step.example)}</div>` : ""}
       <div class="options">${step.options.map((one, at) => `<button class="${T.picked === null ? "" : one === step.right ? "right" : at === T.picked ? "wrong" : ""}" data-pick="${at}" ${T.picked === null ? "" : "disabled"}>${one}</button>`).join("")}</div>
@@ -736,6 +747,8 @@ document.addEventListener("click", (event) => {
   if (veil) { L.veil = Number(veil); L.result = null; return drawLearn(); }
   if (at.classList.contains("veil")) return at.classList.remove("veil");
   if (at.dataset.example) return playExample(at.dataset.example, at);
+  if (at.dataset.letter) { const one = at.dataset.letter; T.letter = T.letter === one ? null : one; drawLessons(); return $(`[data-letter="${one}"]`, main)?.focus(); }
+  if (at.dataset.more) { const [key, count] = at.dataset.more.split("/"); T.more[key] = Number(count); return drawLessons(); }
   if (at.dataset.lesson) return openLesson(at.dataset.lesson);
   if (at.dataset.pick !== undefined) return answerLesson(Number(at.dataset.pick));
   if (at.dataset.book) { S.book = at.dataset.book; save("book"); return drawWord(); }
